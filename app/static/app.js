@@ -290,6 +290,66 @@ async function checkout() {
   await loadProducts();
 }
 
+/* Функции панели администратора */
+async function adminCreateProduct(e) {
+  e.preventDefault();
+  if (!token) return toast("Войдите под аккаунтом админа");
+  const payload = {
+    name: document.getElementById("prodName").value,
+    price: parseFloat(document.getElementById("prodPrice").value),
+    stock_quantity: parseInt(document.getElementById("prodStock").value, 10),
+  };
+  const res = await fetch("/products/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) return toast(`Ошибка (${res.status}): ${data.detail}`);
+  toast(`Товар "${data.name}" добавлен!`);
+  e.target.reset();
+  await loadProducts();
+  renderAdminProducts();
+}
+
+async function adminUpdateOrder(e) {
+  e.preventDefault();
+  if (!token) return toast("Войдите под аккаунтом админа");
+  const orderId = document.getElementById("updOrderId").value;
+  const status = document.getElementById("updOrderStatus").value;
+  const res = await fetch(`/orders/${orderId}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ status }),
+  });
+  const data = await res.json();
+  if (!res.ok) return toast(`Ошибка (${res.status}): ${data.detail}`);
+  toast(`Статус заказа #${orderId} изменён на ${status}`);
+}
+
+async function adminDeleteProduct(productId) {
+  if (!token) return toast("Войдите под аккаунтом админа");
+  const res = await fetch(`/products/${productId}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (!res.ok) return toast(`Нельзя удалить товар (${res.status}) — возможно, он уже есть в заказах`);
+  toast(`Товар #${productId} удалён`);
+  await loadProducts();
+  renderAdminProducts();
+}
+
+function renderAdminProducts() {
+  const box = document.getElementById("adminProductsList");
+  if (!box) return;
+  box.innerHTML = products.map((p) => `
+    <div class="cart-item">
+      <span><strong>#${p.id}</strong> ${p.name} — ${p.price} ₽ (${p.stock_quantity} шт.)</span>
+      <button class="btn btn-ghost" onclick="adminDeleteProduct(${p.id})">🗑️ Удалить</button>
+    </div>
+  `).join("");
+}
+
 function setOrderTab(tab) {
   orderTab = tab;
   document.getElementById("tabActiveOrders").classList.toggle("active", tab === "active");
@@ -353,6 +413,7 @@ function toggleCart() {
 function openModal(id) {
   document.getElementById(id).classList.add("open");
   if (id === "ordersModal") loadOrders();
+  if (id === "adminModal") renderAdminProducts();
 }
 
 function closeModal(id) {
