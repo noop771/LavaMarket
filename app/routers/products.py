@@ -1,8 +1,11 @@
-from fastapi import APIRouter, Depends,HTTPException, status
+from fastapi import APIRouter, Depends,HTTPException, status, File, UploadFile
 from sqlalchemy import select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.models import CartItem
+import shutil
+import uuid
+from pathlib import Path
 
+from app.models import CartItem
 from app.dependencies import get_current_user, get_current_admin
 from app.db import get_db
 from app.models import Product, User
@@ -72,3 +75,33 @@ async def delete_product(
 
     product.is_active = False
     await db.commit()
+
+IMAGES_DIR = Path("app/static/images")
+
+
+@router.post("/{product_id}/image", response_model=ProductResponse)
+async def upload_product_image(
+    product_id: int,
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(get_current_admin),
+):
+    product = await db.get(Product, product_id)
+    if product is None or not product.is_active:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Можно загружать только картинки")
+
+    IMAGES_DIR.mkdir(parents=True, exist_ok=True)
+    ext = Path(file.filename).suffix or ".webp"
+    filename = f"prod_{product_id}_{uuid.uuid4().hex[:8]}{ext}"
+    file_path = IMAGES_DIR / filename
+
+    with file_path.open("wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    product.image_url = f"/static/images/{filename}"
+    await db.commit()
+    await db.refresh(product)
+    return product

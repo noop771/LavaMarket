@@ -16,6 +16,7 @@ class ProductCreate(ProductBase):
 
 class ProductResponse(ProductBase):
     id: int
+    image_url: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
