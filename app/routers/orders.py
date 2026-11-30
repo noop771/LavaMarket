@@ -97,3 +97,38 @@ async def update_order_status(
         .where(Order.id == order.id)
     )
     return loaded.scalars().first()
+
+@router.patch("/{order_id}/cancel", response_model=OrderResponse)
+async def cancel_my_order(
+    order_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    result = await db.execute(
+        select(Order)
+        .options(selectinload(Order.items).selectinload(OrderItem.product))
+        .where(Order.id == order_id)
+    )
+    order = result.scalars().first()
+
+    if order is None or order.user_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    if order.status != "created":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Нельзя отменить заказ, который уже готовится или доставлен",
+        )
+
+    for item in order.items:
+        item.product.stock_quantity += item.quantity
+
+    order.status = "cancelled"
+    await db.commit()
+
+    loaded = await db.execute(
+        select(Order)
+        .options(selectinload(Order.items))
+        .where(Order.id == order.id)
+    )
+    return loaded.scalars().first()
