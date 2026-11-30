@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends,HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.models import CartItem
 
 from app.dependencies import get_current_user, get_current_admin
 from app.db import get_db
@@ -12,7 +13,7 @@ router = APIRouter(prefix="/products", tags=["products"])
 
 @router.get("/", response_model=list[ProductResponse])
 async def get_products(db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Product))
+    result = await db.execute(select(Product).where(Product.is_active == True))
     products = result.scalars().all()
     return products
 
@@ -61,11 +62,13 @@ async def update_product(
 async def delete_product(
     product_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_admin)
+    current_admin: User = Depends(get_current_admin),
 ):
     product = await db.get(Product, product_id)
-    if product is None:
+    if product is None or not product.is_active:
         raise HTTPException(status_code=404, detail="Product not found")
 
-    await db.delete(product)
+    await db.execute(delete(CartItem).where(CartItem.product_id == product_id))
+
+    product.is_active = False
     await db.commit()

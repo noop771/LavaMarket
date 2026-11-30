@@ -165,6 +165,8 @@ function openProductModal(productId) {
   modalQty = 1;
   document.getElementById("modalProdName").textContent = selectedProduct.name;
   document.getElementById("modalProdStock").textContent = `В наличии: ${selectedProduct.stock_quantity} шт.`;
+  document.querySelector(".modal-prod-desc").textContent =
+  selectedProduct.description || "Фирменное блюдо LavaMarket, приготовленное на раскалённом вулканическом камне.";
 
   const imgBox = document.getElementById("modalProdImg");
   imgBox.innerHTML = `<img src="/static/images/product-${selectedProduct.id}.webp" alt="${selectedProduct.name}" onerror="this.style.display='none'; this.parentElement.textContent='🍕'" />`;
@@ -295,10 +297,11 @@ async function adminCreateProduct(e) {
   e.preventDefault();
   if (!token) return toast("Войдите под аккаунтом админа");
   const payload = {
-    name: document.getElementById("prodName").value,
-    price: parseFloat(document.getElementById("prodPrice").value),
-    stock_quantity: parseInt(document.getElementById("prodStock").value, 10),
-  };
+  name: document.getElementById("prodName").value,
+  description: document.getElementById("prodDesc").value.trim() || null,
+  price: parseFloat(document.getElementById("prodPrice").value),
+  stock_quantity: parseInt(document.getElementById("prodStock").value, 10),
+};
   const res = await fetch("/products/", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
