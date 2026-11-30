@@ -9,10 +9,8 @@ class ProductBase(BaseModel):
     price: float = Field(..., gt=0)
     stock_quantity: int = Field(default=0, ge=0)
 
-
 class ProductCreate(ProductBase):
     pass
-
 
 class ProductResponse(ProductBase):
     id: int
@@ -30,7 +28,6 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8, max_length=72)
 
-
 class UserResponse(BaseModel):
     id: int
     email: EmailStr
@@ -39,7 +36,6 @@ class UserResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -47,7 +43,6 @@ class Token(BaseModel):
 class CartItemCreate(BaseModel):
     product_id: int
     quantity: int = Field(default=1, gt=0)
-
 
 class CartItemResponse(BaseModel):
     id: int
@@ -65,7 +60,6 @@ class OrderItemResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-
 class OrderResponse(BaseModel):
     id: int
     user_id: int
@@ -78,3 +72,20 @@ class OrderResponse(BaseModel):
 
 class OrderStatusUpdate(BaseModel):
     status: Literal["created", "cooking", "delivered", "cancelled"]
+
+class PaymentCreate(BaseModel):
+    order_id: int
+
+class PaymentResponse(BaseModel):
+    id: int
+    order_id: int
+    amount: float
+    status: str
+    external_id: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+class LavaPayWebhook(BaseModel):
+    external_id: str
+    status: Literal["succeeded", "failed"]
