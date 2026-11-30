@@ -249,3 +249,15 @@ form input, form select {
 ::-webkit-scrollbar-thumb { background: #3b2328; border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: #ff3d00; }
 
+.lavapay-card {
+  background: linear-gradient(135deg, #2a1815 0%, #171316 60%, #3b1912 100%);
+  border: 1px solid rgba(255, 107, 53, 0.35);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+}
+
+.status-paid {
+  color: #4ade80 !important;
+}
+

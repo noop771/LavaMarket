@@ -448,7 +448,7 @@ function renderOrders() {
   const box = document.getElementById("ordersList");
   const filtered = cachedOrders.filter((o) =>
     orderTab === "active"
-      ? ["created", "cooking"].includes(o.status)
+      ? ["created", "paid", "cooking"].includes(o.status)
       : ["delivered", "cancelled"].includes(o.status)
   );
 
@@ -463,14 +463,72 @@ function renderOrders() {
     <div class="order-card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <strong>Заказ #${o.id}</strong>
-        <span style="color:var(--lava-2); font-weight:700;">${o.status.toUpperCase()}</span>
+        <span class="${o.status === "paid" ? "status-paid" : ""}" style="color:var(--lava-2); font-weight:700;">
+          ${o.status === "paid" ? "✓ ОПЛАЧЕН" : o.status.toUpperCase()}
+        </span>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <span style="color:var(--muted); font-size:0.85rem;">Позиций: ${o.items.length} • Сумма: <strong>${o.total_price} ₽</strong></span>
-        ${o.status === "created" ? `<button class="btn btn-ghost" onclick="cancelOrder(${o.id})">✕ Отменить</button>` : ""}
+        <div style="display:flex; gap:6px;">
+          ${o.status === "created" ? `<button class="btn btn-lava" onclick="startPayment(${o.id})">💳 Оплатить</button>` : ""}
+          ${o.status === "created" ? `<button class="btn btn-ghost" onclick="cancelOrder(${o.id})">✕ Отменить</button>` : ""}
+        </div>
       </div>
     </div>
   `).join("");
+}
+
+let activePayment = null;
+
+async function startPayment(orderId) {
+  if (!token) return toast("Сначала войдите в аккаунт");
+
+  const res = await fetch("/payments/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ order_id: orderId }),
+  });
+  const data = await res.json();
+  if (!res.ok) return toast(`Ошибка создания платежа: ${data.detail}`);
+
+  activePayment = data;
+  document.getElementById("lpOrderId").textContent = `#${data.order_id}`;
+  document.getElementById("lpExternalId").textContent = data.external_id;
+  document.getElementById("lpAmount").textContent = `${data.amount} ₽`;
+  document.getElementById("lpSuccessBtn").textContent = `✅ Оплатить ${data.amount} ₽`;
+
+  closeModal("ordersModal");
+  openModal("lavapayModal");
+}
+
+async function simulateLavaPay(status) {
+  if (!activePayment) return;
+
+  // В реальном продакшене этот запрос отправляет сервер банка со своего бэкенда,
+  // поэтому секретный ключ хранится только на сервере, а не в браузере.
+  const res = await fetch("/payments/webhook", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Webhook-Secret": "super-secret-lavapay-key-2026",
+    },
+    body: JSON.stringify({
+      external_id: activePayment.external_id,
+      status,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) return toast(`Ошибка шлюза: ${data.detail}`);
+
+  closeModal("lavapayModal");
+  if (status === "succeeded") {
+    toast(`Оплата прошла! Заказ #${activePayment.order_id} переведён в статус PAID 🌋`);
+  } else {
+    toast(`Платёж отклонён банком. Вы можете попробовать оплатить заказ ещё раз.`);
+  }
+  activePayment = null;
+  await loadOrders();
+  openModal("ordersModal");
 }
 
 async function cancelOrder(orderId) {

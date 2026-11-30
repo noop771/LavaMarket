@@ -168,6 +168,54 @@
       </div>
     </div>
   </div>
+  <!-- Модалка: Платёжный шлюз LavaPay -->
+  <div class="modal" id="lavapayModal" onclick="if(event.target===this) closeModal('lavapayModal')">
+    <div class="modal-card" style="max-width:420px;">
+      <div class="modal-head">
+        <h3>🌋 LavaPay <span style="font-size:0.75rem; color:var(--lava-2); font-weight:600;">SANDBOX</span></h3>
+        <button class="icon-btn" onclick="closeModal('lavapayModal')">✕</button>
+      </div>
+
+      <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:0.88rem;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <span style="color:var(--muted);">Заказ:</span>
+          <strong id="lpOrderId">#0</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <span style="color:var(--muted);">Транзакция:</span>
+          <code id="lpExternalId" style="color:var(--lava-2);">lp_...</code>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:1.05rem; margin-top:8px; padding-top:8px; border-top:1px dashed rgba(255,255,255,0.12);">
+          <span>К оплате:</span>
+          <strong id="lpAmount" style="color:var(--lava-1);">0 ₽</strong>
+        </div>
+      </div>
+
+      <!-- Виртуальная тестовая карта -->
+      <div class="lavapay-card">
+        <div style="display:flex; justify-content:space-between; font-size:0.75rem; opacity:0.8; margin-bottom:14px;">
+          <span>LAVA BANK • TEST CARD</span>
+          <span>MIR / VISA</span>
+        </div>
+        <div style="font-family:monospace; font-size:1.15rem; letter-spacing:2px; margin-bottom:14px;">
+          4276 •••• •••• 1026
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem; opacity:0.85;">
+          <span>LAVA CUSTOMER</span>
+          <span>12/28 • CVV 777</span>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:16px;">
+        <button class="btn btn-lava btn-full" id="lpSuccessBtn" onclick="simulateLavaPay('succeeded')">
+          ✅ Подтвердить оплату
+        </button>
+        <button class="btn btn-ghost btn-full" onclick="simulateLavaPay('failed')">
+          ❌ Имитировать отказ банка
+        </button>
+      </div>
+    </div>
+  </div>
 
   <div class="toast-container" id="toasts"></div>
   <script src="/static/app.js"></script>
