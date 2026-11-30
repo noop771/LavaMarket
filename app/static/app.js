@@ -118,6 +118,7 @@ function renderProducts() {
   }
 
   grid.innerHTML = filtered.map((p) => {
+    const imgSrc = p.image_url || `/static/images/product-${p.id}.webp`;
     const inCart = cartItems.find((item) => item.product_id === p.id);
     let actionHTML = "";
 
@@ -142,7 +143,7 @@ function renderProducts() {
     return `
       <div class="card" onclick="openProductModal(${p.id})">
         <div class="card-img">
-          <img src="/static/images/product-${p.id}.webp" alt="${p.name}" onerror="this.style.display='none'; this.parentElement.insertAdjacentHTML('beforeend', '🍕')" />
+          <img src="${imgSrc}" alt="${p.name}" onerror="this.style.display='none'; this.parentElement.insertAdjacentHTML('beforeend', '🍕')" />
           <span class="stock-tag">Остаток: ${p.stock_quantity} шт.</span>
         </div>
         <div class="card-body">
@@ -166,10 +167,11 @@ function openProductModal(productId) {
   document.getElementById("modalProdName").textContent = selectedProduct.name;
   document.getElementById("modalProdStock").textContent = `В наличии: ${selectedProduct.stock_quantity} шт.`;
   document.querySelector(".modal-prod-desc").textContent =
-  selectedProduct.description || "Фирменное блюдо LavaMarket, приготовленное на раскалённом вулканическом камне.";
+    selectedProduct.description || "Фирменное блюдо LavaMarket, приготовленное на раскалённом вулканическом камне.";
 
   const imgBox = document.getElementById("modalProdImg");
-  imgBox.innerHTML = `<img src="/static/images/product-${selectedProduct.id}.webp" alt="${selectedProduct.name}" onerror="this.style.display='none'; this.parentElement.textContent='🍕'" />`;
+  const imgSrc = selectedProduct.image_url || `/static/images/product-${selectedProduct.id}.webp`;
+  imgBox.innerHTML = `<img src="${imgSrc}" alt="${selectedProduct.name}" onerror="this.style.display='none'; this.parentElement.textContent='🍕'" />`;
 
   updateProductModalUI();
   openModal("productModal");
@@ -369,6 +371,9 @@ function cancelEditProduct() {
 
   document.getElementById("adminFormBtn").textContent = "+ Создать товар";
   document.getElementById("adminCancelEditBtn").style.display = "none";
+
+  const f = document.getElementById("prodImage");
+  if (f) f.value = "";
 }
 
 async function adminSaveProduct(e) {
@@ -392,6 +397,18 @@ async function adminSaveProduct(e) {
   });
   const data = await res.json();
   if (!res.ok) return toast(`Ошибка (${res.status}): ${data.detail}`);
+
+  const fileInput = document.getElementById("prodImage");
+  if (fileInput && fileInput.files.length > 0) {
+    const imgForm = new FormData();
+    imgForm.append("file", fileInput.files[0]);
+    const imgRes = await fetch(`/products/${data.id}/image`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: imgForm,
+    });
+    if (!imgRes.ok) toast("Товар сохранён, но фото не удалось загрузить");
+  }
 
   toast(editingProductId ? `Товар "${data.name}" обновлён!` : `Товар "${data.name}" добавлен!`);
   cancelEditProduct();
