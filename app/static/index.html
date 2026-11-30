@@ -137,13 +137,16 @@
         <button class="close-btn" onclick="closeModal('adminModal')">✕</button>
       </div>
       <div class="admin-grid">
-        <form onsubmit="adminCreateProduct(event)" class="admin-box">
-          <h4>Добавить блюдо в меню</h4>
+        <form onsubmit="adminSaveProduct(event)" class="admin-box">
+          <h4 id="adminFormTitle">Добавить блюдо в меню</h4>
           <input type="text" id="prodName" required placeholder="Название (например, Вулкан 4 сыра)" />
           <input type="text" id="prodDesc" maxlength="500" placeholder="Описание (состав, острота, вес)..." />
           <input type="number" id="prodPrice" required min="1" step="0.01" placeholder="Цена (₽)" />
           <input type="number" id="prodStock" required min="0" placeholder="Остаток на складе (шт.)" />
-          <button type="submit" class="btn btn-lava btn-full">+ Создать товар</button>
+          <div style="display:flex; gap:8px;">
+            <button type="submit" class="btn btn-lava" id="adminFormBtn" style="flex:1;">+ Создать товар</button>
+            <button type="button" class="btn btn-ghost" id="adminCancelEditBtn" style="display:none;" onclick="cancelEditProduct()">Отмена</button>
+          </div>
         </form>
         <form onsubmit="adminUpdateOrder(event)" class="admin-box">
           <h4>Изменить статус заказа</h4>

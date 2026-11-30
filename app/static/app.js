@@ -342,13 +342,73 @@ async function adminDeleteProduct(productId) {
   renderAdminProducts();
 }
 
+let editingProductId = null;
+
+function startEditProduct(productId) {
+  const p = products.find((item) => item.id === productId);
+  if (!p) return;
+
+  editingProductId = productId;
+  document.getElementById("adminFormTitle").textContent = `Редактирование #${p.id}: ${p.name}`;
+  document.getElementById("prodName").value = p.name;
+  document.getElementById("prodDesc").value = p.description || "";
+  document.getElementById("prodPrice").value = p.price;
+  document.getElementById("prodStock").value = p.stock_quantity;
+
+  document.getElementById("adminFormBtn").textContent = "💾 Сохранить";
+  document.getElementById("adminCancelEditBtn").style.display = "inline-flex";
+}
+
+function cancelEditProduct() {
+  editingProductId = null;
+  document.getElementById("adminFormTitle").textContent = "Добавить блюдо в меню";
+  document.getElementById("prodName").value = "";
+  document.getElementById("prodDesc").value = "";
+  document.getElementById("prodPrice").value = "";
+  document.getElementById("prodStock").value = "";
+
+  document.getElementById("adminFormBtn").textContent = "+ Создать товар";
+  document.getElementById("adminCancelEditBtn").style.display = "none";
+}
+
+async function adminSaveProduct(e) {
+  e.preventDefault();
+  if (!token) return toast("Войдите под аккаунтом админа");
+
+  const payload = {
+    name: document.getElementById("prodName").value,
+    description: document.getElementById("prodDesc").value.trim() || null,
+    price: parseFloat(document.getElementById("prodPrice").value),
+    stock_quantity: parseInt(document.getElementById("prodStock").value, 10),
+  };
+
+  const url = editingProductId ? `/products/${editingProductId}` : "/products/";
+  const method = editingProductId ? "PATCH" : "POST";
+
+  const res = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) return toast(`Ошибка (${res.status}): ${data.detail}`);
+
+  toast(editingProductId ? `Товар "${data.name}" обновлён!` : `Товар "${data.name}" добавлен!`);
+  cancelEditProduct();
+  await loadProducts();
+  renderAdminProducts();
+}
+
 function renderAdminProducts() {
   const box = document.getElementById("adminProductsList");
   if (!box) return;
   box.innerHTML = products.map((p) => `
     <div class="cart-item">
       <span><strong>#${p.id}</strong> ${p.name} — ${p.price} ₽ (${p.stock_quantity} шт.)</span>
-      <button class="btn btn-ghost" onclick="adminDeleteProduct(${p.id})">🗑️ Удалить</button>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-ghost" onclick="startEditProduct(${p.id})">✏️ Изменить</button>
+        <button class="btn btn-ghost" onclick="adminDeleteProduct(${p.id})">🗑️</button>
+      </div>
     </div>
   `).join("");
 }
