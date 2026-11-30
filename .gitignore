@@ -3,3 +3,4 @@ __pycache__/
 .idea/
 .env
 *.pyc
+app/static/images/prod_*
