@@ -1,0 +1,382 @@
+let token = localStorage.getItem("lava_token") || "";
+let userEmail = localStorage.getItem("lava_email") || "";
+let authMode = "login";
+let products = [];
+let cartItems = [];
+let orderTab = "active";
+let cachedOrders = [];
+let selectedProduct = null;
+let modalQty = 1;
+
+function toast(msg) {
+  const box = document.getElementById("toasts");
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function authHeaders() {
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function updateAuthUI() {
+  const statusEl = document.getElementById("userStatus");
+  const btnAuth = document.getElementById("btnAuth");
+  const btnAdmin = document.getElementById("btnAdmin");
+
+  if (!token) {
+    statusEl.textContent = "Гость (войдите для заказа)";
+    btnAuth.textContent = "Войти";
+    btnAuth.onclick = () => openModal("authModal");
+    if (btnAdmin) btnAdmin.style.display = "none";
+    return;
+  }
+
+  statusEl.textContent = `🔥 ${userEmail}`;
+  btnAuth.textContent = "Выйти";
+  btnAuth.onclick = logout;
+
+  try {
+    const res = await fetch("/auth/me", { headers: authHeaders() });
+    if (res.ok) {
+      const me = await res.json();
+      if (btnAdmin) btnAdmin.style.display = me.is_admin ? "inline-flex" : "none";
+    }
+  } catch (_) {}
+}
+
+function logout() {
+  token = "";
+  userEmail = "";
+  cartItems = [];
+  localStorage.removeItem("lava_token");
+  localStorage.removeItem("lava_email");
+  updateAuthUI();
+  document.getElementById("cartCount").textContent = "0";
+  renderProducts();
+  toast("Вы вышли из аккаунта");
+}
+
+function switchAuthMode(mode) {
+  authMode = mode;
+  document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+  document.getElementById("tabRegister").classList.toggle("active", mode === "register");
+  document.getElementById("authTitle").textContent = mode === "login" ? "Вход в LavaMarket" : "Регистрация";
+  document.getElementById("authSubmit").textContent = mode === "login" ? "Войти" : "Создать аккаунт";
+}
+
+async function handleAuth(e) {
+  e.preventDefault();
+  const email = document.getElementById("authEmail").value;
+  const password = document.getElementById("authPassword").value;
+
+  if (authMode === "register") {
+    const res = await fetch("/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) return toast(`Ошибка: ${data.detail || "не удалось зарегистрироваться"}`);
+    toast("Аккаунт создан! Выполняем вход...");
+  }
+
+  const formData = new URLSearchParams();
+  formData.append("username", email);
+  formData.append("password", password);
+
+  const loginRes = await fetch("/auth/login", { method: "POST", body: formData });
+  const loginData = await loginRes.json();
+  if (!loginRes.ok) return toast(`Ошибка входа: ${loginData.detail}`);
+
+  token = loginData.access_token;
+  userEmail = email;
+  localStorage.setItem("lava_token", token);
+  localStorage.setItem("lava_email", email);
+  await updateAuthUI();
+  closeModal("authModal");
+  await loadCart();
+  toast("Добро пожаловать в LavaMarket! 🌋");
+}
+
+async function loadProducts() {
+  const res = await fetch("/products/");
+  products = await res.json();
+  renderProducts();
+}
+
+function renderProducts() {
+  const q = document.getElementById("searchInput").value.toLowerCase();
+  const grid = document.getElementById("productsGrid");
+  const filtered = products.filter((p) => p.name.toLowerCase().includes(q));
+
+  if (!filtered.length) {
+    grid.innerHTML = `<p style="color:var(--muted)">В меню пока пусто.</p>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map((p) => {
+    const inCart = cartItems.find((item) => item.product_id === p.id);
+    let actionHTML = "";
+
+    if (p.stock_quantity < 1) {
+      actionHTML = `<button class="btn btn-lava" disabled>Закончилось</button>`;
+    } else if (inCart) {
+      actionHTML = `
+        <div class="qty-control" onclick="event.stopPropagation()">
+          <button onclick="changeCartQty(${p.id}, -1)">−</button>
+          <span>${inCart.quantity}</span>
+          <button onclick="changeCartQty(${p.id}, 1)">+</button>
+        </div>
+      `;
+    } else {
+      actionHTML = `
+        <button class="btn btn-lava" onclick="event.stopPropagation(); addToCart(${p.id}, 1)">
+          + В корзину
+        </button>
+      `;
+    }
+
+    return `
+      <div class="card" onclick="openProductModal(${p.id})">
+        <div class="card-img">
+          <img src="/static/images/product-${p.id}.webp" alt="${p.name}" onerror="this.style.display='none'; this.parentElement.insertAdjacentHTML('beforeend', '🍕')" />
+          <span class="stock-tag">Остаток: ${p.stock_quantity} шт.</span>
+        </div>
+        <div class="card-body">
+          <div class="card-title">${p.name}</div>
+          <div class="card-hint">Нажмите для подробностей</div>
+          <div class="card-bottom">
+            <span class="price">${p.price} ₽</span>
+            ${actionHTML}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function openProductModal(productId) {
+  selectedProduct = products.find((p) => p.id === productId);
+  if (!selectedProduct) return;
+
+  modalQty = 1;
+  document.getElementById("modalProdName").textContent = selectedProduct.name;
+  document.getElementById("modalProdStock").textContent = `В наличии: ${selectedProduct.stock_quantity} шт.`;
+
+  const imgBox = document.getElementById("modalProdImg");
+  imgBox.innerHTML = `<img src="/static/images/product-${selectedProduct.id}.webp" alt="${selectedProduct.name}" onerror="this.style.display='none'; this.parentElement.textContent='🍕'" />`;
+
+  updateProductModalUI();
+  openModal("productModal");
+}
+
+function changeModalQty(delta) {
+  if (!selectedProduct) return;
+  const next = modalQty + delta;
+  if (next < 1) return;
+  if (next > selectedProduct.stock_quantity) {
+    return toast(`На складе доступно только ${selectedProduct.stock_quantity} шт.`);
+  }
+  modalQty = next;
+  updateProductModalUI();
+}
+
+function updateProductModalUI() {
+  document.getElementById("modalQtyValue").textContent = modalQty;
+  const btn = document.getElementById("modalAddBtn");
+  if (selectedProduct.stock_quantity < 1) {
+    btn.disabled = true;
+    btn.textContent = "Нет в наличии";
+  } else {
+    btn.disabled = false;
+    btn.textContent = `+ В корзину • ${selectedProduct.price * modalQty} ₽`;
+    btn.onclick = async () => {
+      await addToCart(selectedProduct.id, modalQty);
+      closeModal("productModal");
+    };
+  }
+}
+
+async function addToCart(productId, quantity = 1) {
+  if (!token) return openModal("authModal");
+  const res = await fetch("/cart/items", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ product_id: productId, quantity }),
+  });
+  const data = await res.json();
+  if (!res.ok) return toast(`Ошибка: ${data.detail}`);
+  toast(`В корзине: ${data.product.name} (${data.quantity} шт.)`);
+  await loadCart();
+}
+
+async function changeCartQty(productId, delta) {
+  if (!token) return openModal("authModal");
+  const existing = cartItems.find((i) => i.product_id === productId);
+  if (!existing) return;
+
+  if (delta > 0) return addToCart(productId, 1);
+  if (existing.quantity <= 1) return removeCartItem(existing.id);
+
+  await fetch(`/cart/items/${existing.id}`, { method: "DELETE", headers: authHeaders() });
+  await fetch("/cart/items", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ product_id: productId, quantity: existing.quantity - 1 }),
+  });
+  await loadCart();
+}
+
+async function loadCart() {
+  if (!token) {
+    cartItems = [];
+    renderProducts();
+    return;
+  }
+  const res = await fetch("/cart/", { headers: authHeaders() });
+  if (!res.ok) return;
+  cartItems = await res.json();
+
+  let count = 0;
+  let total = 0;
+  const box = document.getElementById("cartItems");
+
+  if (!cartItems.length) {
+    box.innerHTML = `<p style="color:var(--muted)">Корзина пуста. Выберите что-нибудь горячее!</p>`;
+  } else {
+    box.innerHTML = cartItems.map((i) => {
+      count += i.quantity;
+      total += i.product.price * i.quantity;
+      return `
+        <div class="cart-item">
+          <div>
+            <strong>${i.product.name}</strong>
+            <div style="color:var(--muted); font-size:0.85rem">${i.product.price * i.quantity} ₽</div>
+          </div>
+          <div class="qty-control">
+            <button onclick="changeCartQty(${i.product_id}, -1)">−</button>
+            <span>${i.quantity}</span>
+            <button onclick="changeCartQty(${i.product_id}, 1)">+</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  document.getElementById("cartCount").textContent = count;
+  document.getElementById("cartTotal").textContent = `${total} ₽`;
+  renderProducts();
+}
+
+async function removeCartItem(itemId) {
+  const res = await fetch(`/cart/items/${itemId}`, { method: "DELETE", headers: authHeaders() });
+  if (res.ok) {
+    toast("Позиция убрана из корзины");
+    await loadCart();
+  }
+}
+
+async function checkout() {
+  if (!token) return openModal("authModal");
+  const res = await fetch("/orders/", { method: "POST", headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok) return toast(`Ошибка заказа: ${data.detail}`);
+  toast(`Заказ #${data.id} оформлен на сумму ${data.total_price} ₽! 🔥`);
+  toggleCart();
+  await loadCart();
+  await loadProducts();
+}
+
+function setOrderTab(tab) {
+  orderTab = tab;
+  document.getElementById("tabActiveOrders").classList.toggle("active", tab === "active");
+  document.getElementById("tabArchiveOrders").classList.toggle("active", tab === "archive");
+  renderOrders();
+}
+
+async function loadOrders() {
+  if (!token) return toast("Сначала войдите в аккаунт");
+  const res = await fetch("/orders/", { headers: authHeaders() });
+  cachedOrders = await res.json();
+  renderOrders();
+}
+
+function renderOrders() {
+  const box = document.getElementById("ordersList");
+  const filtered = cachedOrders.filter((o) =>
+    orderTab === "active"
+      ? ["created", "cooking"].includes(o.status)
+      : ["delivered", "cancelled"].includes(o.status)
+  );
+
+  if (!filtered.length) {
+    box.innerHTML = `<p style="color:var(--muted)">${
+      orderTab === "active" ? "Активных заказов сейчас нет." : "Архив заказов пуст."
+    }</p>`;
+    return;
+  }
+
+  box.innerHTML = filtered.map((o) => `
+    <div class="order-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong>Заказ #${o.id}</strong>
+        <span style="color:var(--lava-2); font-weight:700;">${o.status.toUpperCase()}</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <span style="color:var(--muted); font-size:0.85rem;">Позиций: ${o.items.length} • Сумма: <strong>${o.total_price} ₽</strong></span>
+        ${o.status === "created" ? `<button class="btn btn-ghost" onclick="cancelOrder(${o.id})">✕ Отменить</button>` : ""}
+      </div>
+    </div>
+  `).join("");
+}
+
+async function cancelOrder(orderId) {
+  const res = await fetch(`/orders/${orderId}/cancel`, {
+    method: "PATCH",
+    headers: authHeaders(),
+  });
+  const data = await res.json();
+  if (!res.ok) return toast(`Ошибка: ${data.detail}`);
+  toast(`Заказ #${orderId} отменён, товары вернулись на склад`);
+  await loadOrders();
+  await loadProducts();
+}
+
+function toggleCart() {
+  document.getElementById("cartDrawer").classList.toggle("open");
+  document.getElementById("cartBackdrop").classList.toggle("open");
+}
+
+function openModal(id) {
+  document.getElementById(id).classList.add("open");
+  if (id === "ordersModal") loadOrders();
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+function spawnEmbers() {
+  const box = document.getElementById("embers");
+  if (!box) return;
+  for (let i = 0; i < 28; i++) {
+    const e = document.createElement("span");
+    e.className = "ember";
+    e.style.left = `${Math.random() * 100}%`;
+    e.style.animationDuration = `${3 + Math.random() * 4}s`;
+    e.style.animationDelay = `${Math.random() * 5}s`;
+    const size = 3 + Math.random() * 5;
+    e.style.width = `${size}px`;
+    e.style.height = `${size}px`;
+    box.appendChild(e);
+  }
+}
+
+spawnEmbers();
+updateAuthUI();
+loadProducts();
+loadCart();
+

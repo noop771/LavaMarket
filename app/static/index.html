@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LavaMarket — Вкус из самого жерла</title>
+  <link rel="preconnect" href="https://googleapis.com" />
+  <link rel="preconnect" href="https://gstatic.com" crossorigin />
+  <link href="https://googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <!-- Шапка -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="logo">🌋 <span>LAVA</span>MARKET</a>
+      <nav class="nav-actions">
+        <button class="btn btn-ghost" id="btnOrders" onclick="openModal('ordersModal')">Мои заказы</button>
+        <button class="btn btn-ghost" id="btnAdmin" style="display:none;" onclick="openModal('adminModal')">Админка</button>
+        <button class="btn btn-outline" id="btnAuth" onclick="openModal('authModal')">Войти</button>
+        <button class="btn btn-lava" onclick="toggleCart()">
+          🛒 Корзина <span class="badge" id="cartCount">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Главный вулканический баннер -->
+  <section class="hero">
+    <div class="hero-overlay"></div>
+    <div class="embers" id="embers"></div>
+    <div class="container hero-content">
+      <span class="hero-tag">🔥 Огненная доставка прямо из печи</span>
+      <h1>Вкус, рождённый в <span>магме</span></h1>
+      <p>Горячие блюда на раскалённом камне. Нажми на любое блюдо, чтобы посмотреть детали, или добавь сразу в корзину.</p>
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="Поиск по меню (например, peperoni)..." oninput="renderProducts()" />
+      </div>
+    </div>
+  </section>
+
+  <!-- Каталог товаров -->
+  <main class="container section">
+    <div class="section-head">
+      <h2>Горячее меню</h2>
+      <span class="user-pill" id="userStatus">Гость (войдите для заказа)</span>
+    </div>
+    <div class="products-grid" id="productsGrid"></div>
+  </main>
+
+  <!-- Затемнение фона и выдвижная корзина -->
+  <div class="backdrop" id="cartBackdrop" onclick="toggleCart()"></div>
+  <aside class="drawer" id="cartDrawer">
+    <div class="drawer-header">
+      <h3>🛒 Ваша корзина</h3>
+      <button class="close-btn" onclick="toggleCart()">✕</button>
+    </div>
+    <div class="drawer-body" id="cartItems"></div>
+    <div class="drawer-footer">
+      <div class="total-row">
+        <span>Итого:</span>
+        <strong id="cartTotal">0 ₽</strong>
+      </div>
+      <button class="btn btn-lava btn-full" onclick="checkout()">🔥 Оформить заказ</button>
+    </div>
+  </aside>
+
+<!-- Модалка: Подробности о блюде -->
+<div class="modal" id="productModal" onclick="if(event.target===this) closeModal('productModal')">
+  <div class="modal-card modal-product">
+    <button class="close-floating" onclick="closeModal('productModal')">✕</button>
+    <div class="modal-product-img" id="modalProdImg"></div>
+    <div class="modal-product-body">
+      <div class="modal-prod-top">
+        <h3 id="modalProdName">Название блюда</h3>
+        <span class="stock-pill" id="modalProdStock">Остаток: 0 шт.</span>
+      </div>
+      <p class="modal-prod-desc">
+        Приготовлено на раскалённом вулканическом камне при температуре 450°C. Фирменный рецепт LavaMarket с хрустящей корочкой и насыщенным ароматом дымка.
+      </p>
+      <div class="modal-prod-controls">
+        <div class="qty-control qty-lg">
+          <button type="button" onclick="changeModalQty(-1)">−</button>
+          <span id="modalQtyValue">1</span>
+          <button type="button" onclick="changeModalQty(1)">+</button>
+        </div>
+        <button class="btn btn-lava" id="modalAddBtn" style="flex:1;">
+          + В корзину • 0 ₽
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+  <!-- Модалка: Вход / Регистрация -->
+  <div class="modal" id="authModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="authTitle">Вход в LavaMarket</h3>
+        <button class="close-btn" onclick="closeModal('authModal')">✕</button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" id="tabLogin" onclick="switchAuthMode('login')">Вход</button>
+        <button class="tab" id="tabRegister" onclick="switchAuthMode('register')">Регистрация</button>
+      </div>
+      <form id="authForm" onsubmit="handleAuth(event)">
+        <label>Email</label>
+        <input type="email" id="authEmail" required placeholder="buyer@lava.ru" />
+        <label>Пароль (минимум 8 символов)</label>
+        <input type="password" id="authPassword" required minlength="8" placeholder="••••••••" />
+        <button type="submit" class="btn btn-lava btn-full" id="authSubmit">Войти</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модалка: Мои заказы -->
+  <div class="modal" id="ordersModal">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3>📦 Мои заказы</h3>
+        <button class="close-btn" onclick="closeModal('ordersModal')">✕</button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" id="tabActiveOrders" onclick="setOrderTab('active')">🔥 Активные</button>
+        <button class="tab" id="tabArchiveOrders" onclick="setOrderTab('archive')">📜 Архив и отменённые</button>
+      </div>
+      <div id="ordersList" class="orders-list"></div>
+    </div>
+  </div>
+
+  <!-- Модалка: Панель администратора -->
+  <div class="modal" id="adminModal">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3>🛡️ Панель администратора</h3>
+        <button class="close-btn" onclick="closeModal('adminModal')">✕</button>
+      </div>
+      <div class="admin-grid">
+        <form onsubmit="adminCreateProduct(event)" class="admin-box">
+          <h4>Добавить блюдо в меню</h4>
+          <input type="text" id="prodName" required placeholder="Название (например, Вулкан 4 сыра)" />
+          <input type="number" id="prodPrice" required min="1" step="0.01" placeholder="Цена (₽)" />
+          <input type="number" id="prodStock" required min="0" placeholder="Остаток на складе (шт.)" />
+          <button type="submit" class="btn btn-lava btn-full">+ Создать товар</button>
+        </form>
+        <form onsubmit="adminUpdateOrder(event)" class="admin-box">
+          <h4>Изменить статус заказа</h4>
+          <input type="number" id="updOrderId" required min="1" placeholder="ID заказа (например, 1)" />
+          <select id="updOrderStatus">
+            <option value="created">created (Создан)</option>
+            <option value="cooking">cooking (Готовится в печи)</option>
+            <option value="delivered">delivered (Доставлен)</option>
+            <option value="cancelled">cancelled (Отменён)</option>
+          </select>
+          <button type="submit" class="btn btn-outline btn-full">Обновить статус</button>
+        </form>
+      </div>
+      <div style="padding: 0 20px 20px;">
+        <h4 style="margin-bottom: 10px;">Управление текущим меню</h4>
+        <div id="adminProductsList" style="display:flex; flex-direction:column; gap:8px; max-height:200px; overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toasts"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
