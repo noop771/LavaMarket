@@ -39,15 +39,15 @@ async def get_product(
         raise HTTPException(status_code=404, detail="Product not found")
     return product
 
-@router.put("/{product_id}", response_model=ProductResponse)
+@router.patch("/{product_id}", response_model=ProductResponse)
 async def update_product(
     product_id: int,
     product_in: ProductUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_admin)
+    current_admin: User = Depends(get_current_admin),
 ):
     product = await db.get(Product, product_id)
-    if product is None:
+    if product is None or not product.is_active:
         raise HTTPException(status_code=404, detail="Product not found")
 
     update_data = product_in.model_dump(exclude_unset=True)
