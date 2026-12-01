@@ -107,10 +107,30 @@ async function loadProducts() {
   renderProducts();
 }
 
+let currentCategory = "all";
+
+const CATEGORY_LABELS = {
+  pizza: "🍕 Пицца",
+  rolls: "🍣 Роллы",
+  drinks: "🥤 Напитки",
+  snacks: "🍟 Закуски",
+};
+
+function setCategory(cat, btn) {
+  currentCategory = cat;
+  document.querySelectorAll(".cat-pill").forEach((el) => el.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  renderProducts();
+}
+
 function renderProducts() {
   const q = document.getElementById("searchInput").value.toLowerCase();
   const grid = document.getElementById("productsGrid");
-  const filtered = products.filter((p) => p.name.toLowerCase().includes(q));
+  const filtered = products.filter((p) => {
+    const matchName = p.name.toLowerCase().includes(q);
+    const matchCat = currentCategory === "all" || p.category === currentCategory;
+    return matchName && matchCat;
+  });
 
   if (!filtered.length) {
     grid.innerHTML = `<p style="color:var(--muted)">В меню пока пусто.</p>`;
@@ -348,6 +368,7 @@ let editingProductId = null;
 
 function startEditProduct(productId) {
   const p = products.find((item) => item.id === productId);
+  document.getElementById("prodCategory").value = p.category || "pizza";
   if (!p) return;
 
   editingProductId = productId;
@@ -368,6 +389,7 @@ function cancelEditProduct() {
   document.getElementById("prodDesc").value = "";
   document.getElementById("prodPrice").value = "";
   document.getElementById("prodStock").value = "";
+  document.getElementById("prodCategory").value = "pizza";
 
   document.getElementById("adminFormBtn").textContent = "+ Создать товар";
   document.getElementById("adminCancelEditBtn").style.display = "none";
@@ -385,6 +407,7 @@ async function adminSaveProduct(e) {
     description: document.getElementById("prodDesc").value.trim() || null,
     price: parseFloat(document.getElementById("prodPrice").value),
     stock_quantity: parseInt(document.getElementById("prodStock").value, 10),
+    category: document.getElementById("prodCategory").value,
   };
 
   const url = editingProductId ? `/products/${editingProductId}` : "/products/";

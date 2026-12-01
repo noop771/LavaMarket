@@ -45,6 +45,13 @@
       <h2>Горячее меню</h2>
       <span class="user-pill" id="userStatus">Гость (войдите для заказа)</span>
     </div>
+    <div class="category-tabs" id="categoryTabs">
+      <button class="cat-pill active" onclick="setCategory('all', this)">🔥 Все</button>
+      <button class="cat-pill" onclick="setCategory('pizza', this)">🍕 Пиццы</button>
+      <button class="cat-pill" onclick="setCategory('rolls', this)">🍣 Роллы</button>
+      <button class="cat-pill" onclick="setCategory('drinks', this)">🥤 Напитки</button>
+      <button class="cat-pill" onclick="setCategory('snacks', this)">🍟 Закуски</button>
+    </div>
     <div class="products-grid" id="productsGrid"></div>
   </main>
 
@@ -140,6 +147,12 @@
         <form onsubmit="adminSaveProduct(event)" class="admin-box">
           <h4 id="adminFormTitle">Добавить блюдо в меню</h4>
           <input type="text" id="prodName" required placeholder="Название (например, Вулкан 4 сыра)" />
+          <select id="prodCategory">
+            <option value="pizza">🍕 Пиццы</option>
+            <option value="rolls">🍣 Роллы</option>
+            <option value="drinks">🥤 Напитки</option>
+            <option value="snacks">🍟 Закуски</option>
+          </select>
           <input type="text" id="prodDesc" maxlength="500" placeholder="Описание (состав, острота, вес)..." />
           <input type="number" id="prodPrice" required min="1" step="0.01" placeholder="Цена (₽)" />
           <input type="number" id="prodStock" required min="0" placeholder="Остаток на складе (шт.)" />
