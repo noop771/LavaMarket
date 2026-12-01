@@ -7,6 +7,7 @@ class ProductBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
     description: str | None = Field(default=None, max_length=500)
     category: str = Field(default="pizza", max_length=50)
+    image_url: str | None = None
     price: float = Field(..., gt=0)
     stock_quantity: int = Field(default=0, ge=0)
 
@@ -23,6 +24,7 @@ class ProductUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = Field(default=None, max_length=500)
     category: str | None = Field(default=None, max_length=50)
+    image_url: str | None = None
     price: float | None = Field(default=None, gt=0)
     stock_quantity: int | None = Field(default=None, ge=0)
 
