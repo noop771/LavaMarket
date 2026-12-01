@@ -77,6 +77,18 @@ async def read_orders(
 
     return result.scalars().all()
 
+@router.get("/all", response_model=list[OrderResponse])
+async def read_all_orders(
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(get_current_admin),
+):
+    result = await db.execute(
+        select(Order)
+        .options(selectinload(Order.items))
+        .order_by(Order.created_at.desc())
+    )
+    return result.scalars().all()
+
 @router.patch("/{order_id}/status", response_model=OrderResponse)
 async def update_order_status(
     order_id: int,
@@ -84,9 +96,18 @@ async def update_order_status(
     db: AsyncSession = Depends(get_db),
     current_admin: User = Depends(get_current_admin),
 ):
-    order = await db.get(Order, order_id)
+    result = await db.execute(
+        select(Order)
+        .options(selectinload(Order.items).selectinload(OrderItem.product))
+        .where(Order.id == order_id)
+    )
+    order = result.scalars().first()
     if order is None:
         raise HTTPException(status_code=404, detail="Order not found")
+
+    if status_in.status == "cancelled" and order.status != "cancelled":
+        for item in order.items:
+            item.product.stock_quantity += item.quantity
 
     order.status = status_in.status
     await db.commit()

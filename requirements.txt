@@ -43,3 +43,7 @@ starlette==1.10.0
 typing-inspection==0.4.5
 typing_extensions==4.16.0
 uvicorn==0.54.0
+pytest
+pytest-asyncio
+httpx
+aiosqlite

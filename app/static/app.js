@@ -624,6 +624,72 @@ function pickGalleryImage(url) {
   toast("Фото выбрано из галереи");
 }
 
+function switchAdminTab(tab) {
+  const isMenu = tab === "menu";
+  document.getElementById("adminTabMenu").style.display = isMenu ? "block" : "none";
+  document.getElementById("adminTabOrders").style.display = isMenu ? "none" : "block";
+
+  document.getElementById("tabBtnMenu").className = isMenu ? "btn btn-lava" : "btn btn-ghost";
+  document.getElementById("tabBtnOrders").className = !isMenu ? "btn btn-lava" : "btn btn-ghost";
+
+  if (!isMenu) loadAdminOrders();
+}
+
+async function loadAdminOrders() {
+  const box = document.getElementById("adminOrdersList");
+  if (!box || !token) return;
+
+  const res = await fetch("/orders/all", { headers: authHeaders() });
+  if (!res.ok) {
+    box.innerHTML = `<p style="color:var(--muted)">Не удалось загрузить заказы</p>`;
+    return;
+  }
+  const orders = await res.json();
+  if (!orders.length) {
+    box.innerHTML = `<p style="color:var(--muted)">Заказов пока нет.</p>`;
+    return;
+  }
+
+  const labels = {
+    created: "🕒 Новый (не оплачен)",
+    paid: "💳 Оплачен",
+    cooking: "🔥 Готовится",
+    delivered: "✅ Доставлен",
+    cancelled: "❌ Отменён",
+  };
+
+  box.innerHTML = orders.map((o) => `
+    <div class="order-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong>Заказ #${o.id} (Клиент #${o.user_id})</strong>
+        <span style="color:var(--lava-2); font-weight:700;">${labels[o.status] || o.status}</span>
+      </div>
+      <div style="color:var(--muted); font-size:0.85rem; margin-bottom:10px;">
+        Позиций: ${o.items.length} • Сумма: <strong>${o.total_price} ₽</strong>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        ${o.status === "paid" ? `<button class="btn btn-lava" onclick="adminChangeOrderStatus(${o.id}, 'cooking')">🔥 В готовку</button>` : ""}
+        ${o.status === "cooking" ? `<button class="btn btn-lava" onclick="adminChangeOrderStatus(${o.id}, 'delivered')">🛵 Доставлен</button>` : ""}
+        ${!["delivered", "cancelled"].includes(o.status) ? `<button class="btn btn-ghost" onclick="adminChangeOrderStatus(${o.id}, 'cancelled')">✕ Отменить</button>` : ""}
+      </div>
+    </div>
+  `).join("");
+}
+
+async function adminChangeOrderStatus(orderId, newStatus) {
+  const res = await fetch(`/orders/${orderId}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ status: newStatus }),
+  });
+  const data = await res.json();
+  if (!res.ok) return toast(`Ошибка: ${data.detail}`);
+
+  toast(`Статус заказа #${orderId} изменён на «${newStatus}»`);
+  await loadAdminOrders();
+  await loadProducts();
+}
+
 spawnEmbers();
 updateAuthUI();
 loadProducts();

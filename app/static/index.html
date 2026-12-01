@@ -136,50 +136,54 @@
     </div>
   </div>
 
-  <!-- Модалка: Панель администратора -->
+    <!-- Модалка: Панель администратора -->
   <div class="modal" id="adminModal">
     <div class="modal-card modal-wide">
       <div class="modal-header">
         <h3>🛡️ Панель администратора</h3>
         <button class="close-btn" onclick="closeModal('adminModal')">✕</button>
       </div>
-      <div class="admin-grid">
-        <form onsubmit="adminSaveProduct(event)" class="admin-box">
-          <h4 id="adminFormTitle">Добавить блюдо в меню</h4>
-          <input type="text" id="prodName" required placeholder="Название (например, Вулкан 4 сыра)" />
-          <select id="prodCategory">
-            <option value="pizza">🍕 Пиццы</option>
-            <option value="rolls">🍣 Роллы</option>
-            <option value="drinks">🥤 Напитки</option>
-            <option value="snacks">🍟 Закуски</option>
-          </select>
-          <input type="text" id="prodDesc" maxlength="500" placeholder="Описание (состав, острота, вес)..." />
-          <input type="number" id="prodPrice" required min="1" step="0.01" placeholder="Цена (₽)" />
-          <input type="number" id="prodStock" required min="0" placeholder="Остаток на складе (шт.)" />
-          <label style="font-size:0.85rem; color:var(--muted);">Фото блюда (необязательно):</label>
-          <input type="file" id="prodImage" accept="image/*" />
-          <input type="hidden" id="prodImageUrl" />
-          <div id="adminImageGallery" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;"></div>
-          <div style="display:flex; gap:8px;">
-            <button type="submit" class="btn btn-lava" id="adminFormBtn" style="flex:1;">+ Создать товар</button>
-            <button type="button" class="btn btn-ghost" id="adminCancelEditBtn" style="display:none;" onclick="cancelEditProduct()">Отмена</button>
-          </div>
-        </form>
-        <form onsubmit="adminUpdateOrder(event)" class="admin-box">
-          <h4>Изменить статус заказа</h4>
-          <input type="number" id="updOrderId" required min="1" placeholder="ID заказа (например, 1)" />
-          <select id="updOrderStatus">
-            <option value="created">created (Создан)</option>
-            <option value="cooking">cooking (Готовится в печи)</option>
-            <option value="delivered">delivered (Доставлен)</option>
-            <option value="cancelled">cancelled (Отменён)</option>
-          </select>
-          <button type="submit" class="btn btn-outline btn-full">Обновить статус</button>
-        </form>
+
+      <!-- Переключатель вкладок -->
+      <div style="display:flex; gap:8px; padding: 0 20px 14px;">
+        <button class="btn btn-lava" id="tabBtnMenu" onclick="switchAdminTab('menu')">🍕 Меню</button>
+        <button class="btn btn-ghost" id="tabBtnOrders" onclick="switchAdminTab('orders')">📦 Заказы клиентов</button>
       </div>
-      <div style="padding: 0 20px 20px;">
-        <h4 style="margin-bottom: 10px;">Управление текущим меню</h4>
-        <div id="adminProductsList" style="display:flex; flex-direction:column; gap:8px; max-height:200px; overflow-y:auto;"></div>
+
+      <!-- Вкладка 1: Управление меню -->
+      <div id="adminTabMenu">
+        <div class="admin-grid">
+          <form onsubmit="adminSaveProduct(event)" class="admin-box">
+            <h4 id="adminFormTitle">Добавить блюдо в меню</h4>
+            <input type="text" id="prodName" required placeholder="Название (например, Вулкан 4 сыра)" />
+            <select id="prodCategory">
+              <option value="pizza">🍕 Пиццы</option>
+              <option value="rolls">🍣 Роллы</option>
+              <option value="drinks">🥤 Напитки</option>
+              <option value="snacks">🍟 Закуски</option>
+            </select>
+            <input type="text" id="prodDesc" maxlength="500" placeholder="Описание (состав, острота, вес)..." />
+            <input type="number" id="prodPrice" required min="1" step="0.01" placeholder="Цена (₽)" />
+            <input type="number" id="prodStock" required min="0" placeholder="Остаток на складе (шт.)" />
+            <label style="font-size:0.85rem; color:var(--muted);">Фото блюда (необязательно):</label>
+            <input type="file" id="prodImage" accept="image/*" onchange="document.getElementById('prodImageUrl').value=''" />
+            <input type="hidden" id="prodImageUrl" />
+            <div id="adminImageGallery" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;"></div>
+            <div style="display:flex; gap:8px;">
+              <button type="submit" class="btn btn-lava" id="adminFormBtn" style="flex:1;">+ Создать товар</button>
+              <button type="button" class="btn btn-ghost" id="adminCancelEditBtn" style="display:none;" onclick="cancelEditProduct()">Отмена</button>
+            </div>
+          </form>
+        </div>
+        <div style="padding: 0 20px 20px;">
+          <h4 style="margin-bottom: 10px;">Управление текущим меню</h4>
+          <div id="adminProductsList" style="display:flex; flex-direction:column; gap:8px; max-height:200px; overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- Вкладка 2: Управление заказами -->
+      <div id="adminTabOrders" style="display:none; padding: 0 20px 20px;">
+        <div id="adminOrdersList" style="display:flex; flex-direction:column; gap:10px; max-height:420px; overflow-y:auto;"></div>
       </div>
     </div>
   </div>
