@@ -158,6 +158,8 @@
           <input type="number" id="prodStock" required min="0" placeholder="Остаток на складе (шт.)" />
           <label style="font-size:0.85rem; color:var(--muted);">Фото блюда (необязательно):</label>
           <input type="file" id="prodImage" accept="image/*" />
+          <input type="hidden" id="prodImageUrl" />
+          <div id="adminImageGallery" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;"></div>
           <div style="display:flex; gap:8px;">
             <button type="submit" class="btn btn-lava" id="adminFormBtn" style="flex:1;">+ Создать товар</button>
             <button type="button" class="btn btn-ghost" id="adminCancelEditBtn" style="display:none;" onclick="cancelEditProduct()">Отмена</button>

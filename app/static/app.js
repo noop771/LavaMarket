@@ -368,34 +368,37 @@ let editingProductId = null;
 
 function startEditProduct(productId) {
   const p = products.find((item) => item.id === productId);
-  document.getElementById("prodCategory").value = p.category || "pizza";
   if (!p) return;
 
   editingProductId = productId;
   document.getElementById("adminFormTitle").textContent = `Редактирование #${p.id}: ${p.name}`;
   document.getElementById("prodName").value = p.name;
+  document.getElementById("prodCategory").value = p.category || "pizza";
   document.getElementById("prodDesc").value = p.description || "";
   document.getElementById("prodPrice").value = p.price;
   document.getElementById("prodStock").value = p.stock_quantity;
+  document.getElementById("prodImageUrl").value = p.image_url || "";
 
   document.getElementById("adminFormBtn").textContent = "💾 Сохранить";
   document.getElementById("adminCancelEditBtn").style.display = "inline-flex";
+  loadAdminGallery();
 }
 
 function cancelEditProduct() {
   editingProductId = null;
   document.getElementById("adminFormTitle").textContent = "Добавить блюдо в меню";
   document.getElementById("prodName").value = "";
+  document.getElementById("prodCategory").value = "pizza";
   document.getElementById("prodDesc").value = "";
   document.getElementById("prodPrice").value = "";
   document.getElementById("prodStock").value = "";
-  document.getElementById("prodCategory").value = "pizza";
+  document.getElementById("prodImageUrl").value = "";
+  const f = document.getElementById("prodImage");
+  if (f) f.value = "";
 
   document.getElementById("adminFormBtn").textContent = "+ Создать товар";
   document.getElementById("adminCancelEditBtn").style.display = "none";
-
-  const f = document.getElementById("prodImage");
-  if (f) f.value = "";
+  loadAdminGallery();
 }
 
 async function adminSaveProduct(e) {
@@ -408,6 +411,7 @@ async function adminSaveProduct(e) {
     price: parseFloat(document.getElementById("prodPrice").value),
     stock_quantity: parseInt(document.getElementById("prodStock").value, 10),
     category: document.getElementById("prodCategory").value,
+    image_url: document.getElementById("prodImageUrl").value || null,
   };
 
   const url = editingProductId ? `/products/${editingProductId}` : "/products/";
@@ -595,6 +599,29 @@ function spawnEmbers() {
     e.style.height = `${size}px`;
     box.appendChild(e);
   }
+}
+
+async function loadAdminGallery() {
+  const box = document.getElementById("adminImageGallery");
+  if (!box || !token) return;
+  const res = await fetch("/products/images/library", { headers: authHeaders() });
+  if (!res.ok) return;
+  const urls = await res.json();
+  const selectedUrl = document.getElementById("prodImageUrl").value;
+
+  box.innerHTML = urls.map((url) => `
+    <img src="${url}" onclick="pickGalleryImage('${url}')"
+         style="width:46px; height:46px; object-fit:cover; border-radius:8px; cursor:pointer;
+                border:2px solid ${selectedUrl === url ? "var(--lava-1)" : "transparent"};"
+         title="Выбрать это фото" />
+  `).join("");
+}
+
+function pickGalleryImage(url) {
+  document.getElementById("prodImageUrl").value = url;
+  document.getElementById("prodImage").value = "";
+  loadAdminGallery();
+  toast("Фото выбрано из галереи");
 }
 
 spawnEmbers();
