@@ -690,6 +690,24 @@ async function adminChangeOrderStatus(orderId, newStatus) {
   await loadProducts();
 }
 
+// === Интерактивный свет за курсором и 3D-наклон карточек ===
+document.addEventListener("mousemove", (e) => {
+  document.body.style.setProperty("--mouse-x", `${e.clientX}px`);
+  document.body.style.setProperty("--mouse-y", `${e.clientY}px`);
+
+  const card = e.target.closest(".product-card, .card, .menu-card");
+  if (!card) return;
+  const rect = card.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width - 0.5;
+  const y = (e.clientY - rect.top) / rect.height - 0.5;
+  card.style.transform = `perspective(700px) rotateY(${x * 7}deg) rotateX(${-y * 7}deg) translateY(-6px)`;
+});
+
+document.addEventListener("mouseout", (e) => {
+  const card = e.target.closest(".product-card, .card, .menu-card");
+  if (card) card.style.transform = "";
+});
+
 spawnEmbers();
 updateAuthUI();
 loadProducts();
