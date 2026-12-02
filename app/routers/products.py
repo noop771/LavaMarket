@@ -85,7 +85,7 @@ async def delete_product(
         if not in_use:
             _remove_image_file(old_url)
 
-IMAGES_DIR = Path("app/static/images")
+IMAGES_DIR = Path("/data/images") if Path("/data").exists() else Path("app/static/images")
 
 def _remove_image_file(image_url: str | None) -> None:
     if not image_url or not image_url.startswith("/static/images/prod_"):
